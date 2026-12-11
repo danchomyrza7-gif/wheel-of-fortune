@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Колесо фортуны</title>
+  <style>
+    /* ===== ВНЕШНИЙ ВИД (CSS) — это я написала, пока можно не трогать ===== */
+    body {
+      font-family: Arial, sans-serif;
+      background: #1e1b2e;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px;
+    }
+    h1 { margin-bottom: 10px; }
+
+    .wheel-box {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      margin: 20px 0;
+    }
+    /* треугольник-указатель сверху */
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 36px solid #ffd43b;
+      z-index: 2;
+    }
+    canvas {
+      border-radius: 50%;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+      /* плавное замедление при вращении */
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+    button {
+      font-size: 22px;
+      padding: 12px 40px;
+      border: none;
+      border-radius: 30px;
+      background: #7c4dff;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled { background: #555; cursor: default; }
+    #result {
+      font-size: 28px;
+      margin-top: 20px;
+      min-height: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Колесо фортуны</h1>
+
+  <div class="wheel-box">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+  </div>
+
+  <button id="spinButton">Старт</button>
+  <div id="result"></div>
+
+  <script>
+    // ================================================================
+    //  ЗАДАНИЕ 1. Впишите свои слова в массив (сколько угодно, от 2).
+    // ================================================================
+    const items = ["CAR", "chess", "BRO", "SKILL", "PHONE", "TTTTT"];
+
+
+    // ================================================================
+    //  ЗАДАНИЕ 2. Функция должна вернуть СЛУЧАЙНЫЙ индекс
+    //  от 0 до count - 1.  Например, для count = 6: 0, 1, 2, 3, 4 или 5.
+    //  Подсказка: Math.random() и Math.floor().
+    //  Пока она всегда возвращает 0 — колесо всегда падает на первое слово.
+    // ================================================================
+    function randomIndex(count) {
+  return Math.floor(Math.random() * count);   
+}
+
+
+    // ================================================================
+    //  Дальше код готовый: рисование колеса и вращение.
+    //  Можно читать и разбираться, но менять не обязательно.
+    // ================================================================
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const button = document.getElementById("spinButton");
+    const result = document.getElementById("result");
+
+    const colors = ["#7c4dff", "#ff6b6b", "#ffd43b", "#51cf66", "#339af0", "#f06595", "#ff922b", "#20c997"];
+    let totalRotation = 0; // на сколько градусов колесо уже повёрнуто
+
+    // Рисуем колесо: каждый сектор — кусок круга со своим словом
+    function drawWheel() {
+      const size = canvas.width;
+      const center = size / 2;
+      const sector = (2 * Math.PI) / items.length; // размер сектора в радианах
+
+      for (let i = 0; i < items.length; i++) {
+        const start = -Math.PI / 2 + i * sector; // начинаем сверху
+        const end = start + sector;
+
+        // сектор
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, center, start, end);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+
+        // текст
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(start + sector / 2);
+        ctx.fillStyle = "#1e1b2e";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "right";
+        ctx.fillText(items[i], center - 20, 6);
+        ctx.restore();
+      }
+    }
+
+    function spin() {
+      button.disabled = true;
+      result.textContent = "";
+
+      const winner = randomIndex(items.length); // ← ваша функция
+      const sectorDeg = 360 / items.length;
+
+      // Угол, чтобы середина выигравшего сектора встала под указатель сверху
+      const target = 360 - (winner * sectorDeg + sectorDeg / 2);
+      const current = totalRotation % 360;
+      totalRotation += 360 * 5 + (target - current + 360) % 360; // 5 полных оборотов + доводка
+
+      canvas.style.transform = `rotate(${totalRotation}deg)`;
+
+      // Когда анимация закончится (4 секунды) — показываем результат
+      setTimeout(() => {
+        result.textContent = "Выпало: " + items[winner];
+        button.disabled = false;
+      }, 4000);
+    }
+
+    button.addEventListener("click", spin);
+    drawWheel();
+  </script>
+
+</body>
+</html>
